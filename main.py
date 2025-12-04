@@ -66,6 +66,11 @@ def main():
 		try:
 			response = client.models.generate_content(model="gemini-2.0-flash-001", contents=messages, config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt),)
 			has_function_call = False
+			if response.usage_metadata is not None:
+				prompt_tokens = response.usage_metadata.prompt_token_count
+				response_tokens = response.usage_metadata.candidates_token_count
+			else:
+				raise RuntimeError("API request has failed")
 			for can in response.candidates:
 				for part in can.content.parts:
 					if getattr(part, "function_call", None) is not None:
@@ -74,6 +79,8 @@ def main():
 				if has_function_call is True:
 					break
 			if (not has_function_call) and ((response.text is not None) and (response.text != "")):
+				print(f"Prompt tokens: {prompt_tokens}")
+				print(f"Response tokens: {response_tokens}")
 				print(response.text)
 				break
 			if len(response.candidates) != 0:
@@ -103,8 +110,7 @@ def main():
 			print(f"Error: {e}")
 			break
 
-	prompt_tokens = response.usage_metadata.prompt_token_count
-	response_tokens = response.usage_metadata.candidates_token_count
+	
 
 	if "--verbose" in sys.argv:
 		print(f"User prompt: {user_prompt}")
